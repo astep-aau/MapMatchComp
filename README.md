@@ -23,8 +23,6 @@ g++ --version
 If the output says something along the lines of
 ```
 g++ (GCC) 16.2.1 20260810
-...
-...
 ```
 Then you have a compatible compiler and can run the framework. GCC 13 or newer is required.
 
