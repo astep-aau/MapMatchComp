@@ -12,8 +12,8 @@ using namespace std;
 
 typedef struct algorithm_result {
     string algorithm_name;
-    string trajectory_id;
-    vector<int> matched_route;
+    int trajectory_id;
+    unordered_map<int, int> matched_route;
     double execution_time;
     double preprocessing_time;
     double precision;
@@ -26,8 +26,7 @@ typedef struct algorithm_result {
 void print_separator(const vector<int>& widths);
 void print_row(const vector<string>& values, const vector<int>& widths);
 void print_title(const string& title, const vector<int>& widths);
-std::expected<void, string> compare(algorithm_result result_1, algorithm_result result_2, vector<int> ground_truth, algorithm_result result_1_noisy, 
-                                    algorithm_result result_2_noisy, unordered_map<string, double> experiment_conditions);
+std::expected<void, string> validate_results(const vector<algorithm_result>& results, const string& label);
 
 // The route variable should only be of type vector<int> if the road segment IDs are integers, otherswise change
 // it to the appropriate type.
@@ -36,66 +35,41 @@ std::expected<void, string> compare(algorithm_result result_1, algorithm_result 
 // also note that it does not have to be 30 m noise. That is just a starting point.
 // But change variable names accordingly.
 
-std::expected<void, string> compare(algorithm_result result_1, algorithm_result result_2, vector<int> ground_truth, algorithm_result result_1_noisy, 
-                                    algorithm_result result_2_noisy, unordered_map<string, double> experiment_conditions) { 
+std::expected<void, string> compare(vector<algorithm_result>& result_1, vector<algorithm_result>& result_2, unordered_map<int, vector<int>>& ground_truth, 
+                                    vector<algorithm_result>& result_1_noisy, vector<algorithm_result>& result_2_noisy, unordered_map<string, double>& experiment_conditions) { 
     // Validating values of passed variables
-    if (result_1.algorithm_name.empty() || result_2.algorithm_name.empty() || result_1_noisy.algorithm_name.empty()
-        || result_2_noisy.algorithm_name.empty())
-        return std::unexpected("Error getting one or more names of the algorithms that are being compared.");
+    if (auto validation = validate_results(result_1, "Algorithm 1"); !validation)
+        return validation;
 
-    if (!isfinite(result_1.execution_time) || !isfinite(result_2.execution_time) || !isfinite(result_1_noisy.execution_time)
-        || !isfinite(result_2_noisy.execution_time))
-        return std::unexpected("Passed execution times for the algorithms are not numbers or are infinite.");
+    if (auto validation = validate_results(result_2, "Algorithm 1"); !validation)
+        return validation;
 
-    if (result_1.matched_route.empty() || result_2.matched_route.empty() || result_1_noisy.matched_route.empty()
-        || result_2_noisy.matched_route.empty())
-        return std::unexpected("No mathced routes given.");
+    if (auto validation = validate_results(result_1_noisy, "Algorithm 1"); !validation)
+        return validation;
 
-    for (size_t i = 0; i < result_1.matched_route.size(); i++) {
-        if (result_1.matched_route[i] < 0)
-        return std::unexpected("Element at index " + to_string(i) + " is negative for " + result_1.algorithm_name + " results.");
+    if (auto validation = validate_results(result_2_noisy, "Algorithm 1"); !validation)
+        return validation;
+
+    if (ground_truth.empty())
+        return std::unexpected("No ground truth provided.");
+
+    for (const auto& [trajectory_id, route] : ground_truth) {
+        if (route.empty())
+            return std::unexpected("Empty ground truth for trajectory " + to_string(trajectory_id));
+
+        for (size_t i = 0; i < route.size(); i++) {
+            if (route[i] < 0)
+                return std::unexpected("Negative road segment ID in ground truth for trajectory " + to_string(trajectory_id));
+        }
     }
-
-    for (size_t i = 0; i < result_2.matched_route.size(); i++) {
-        if (result_2.matched_route[i] < 0)
-            return std::unexpected("Element at index " + to_string(i) + " is negative for " + result_2.algorithm_name + " results.");
-    }
-
-    for (size_t i = 0; i < result_1_noisy.matched_route.size(); i++) {
-        if (result_1_noisy.matched_route[i] < 0)
-            return std::unexpected("Element at index " + to_string(i) + " is negative for " + result_1_noisy.algorithm_name + "results with noise");
-    }
-
-    for (size_t i = 0;  i < result_2_noisy.matched_route.size(); i++) {
-        if (result_2_noisy.matched_route[i] < 0)
-            return std::unexpected("Element at index " + to_string(i) + " is negative for " + result_2_noisy.algorithm_name + "results with noise");
-
-    }
-
-    // If route is of type vector<double>:
     
-    // for (size_t i : route) {
-    //     if (!isinfite(route[i]))
-    //     return std::unexpected("Element at index " + to_string(i) + " is not a number or infinite");
-    //}
+    for (const auto& [condition, value] : experiment_conditions) {
+        if (condition.empty())
+            return std::unexpected("Missing experiment condition name.");
 
-    if (result_1.trajectory_id.empty() || result_2.trajectory_id.empty() || result_1_noisy.trajectory_id.empty() 
-        || result_2_noisy.trajectory_id.empty()) 
-        return std::unexpected("No trajectory IDs have been passed.");
-
-    if (isnan(result_1.preprocessing_time) || isnan(result_2.preprocessing_time) || isnan(result_1.preprocessing_time) || isnan(result_2.preprocessing_time))
-       return std::unexpected("Passed preprocessing time values are faulty (NaN)"); 
-
-    if (experiment_conditions.empty())
-        return std::unexpected("No experiment conditions have been given.");
-
-    // following validations for experiment conditions can be changed and are just a guess at the conditions we would 
-    // need for the tests/comparisons.
-    if (experiment_conditions.find("noise") == experiment_conditions.end())
-        return std::unexpected("No 'noise' experiment condition. This is needed");
-
-    if (experiment_conditions.find("interval") == experiment_conditions.end())
-        return std::unexpected("No 'inteval' experiment condition. This is needed");
+        if (!std::isfinite(value))
+            return std::unexpected("Invalid value for experiment condition: " + condition);
+    }
 
     // Following code will implement the calculation of different metrics of route accuracy, computational efficiency, robustness and will MAYBE
     // compare multiple trajectories.
@@ -297,6 +271,36 @@ void print_title(const string& title, const vector<int>& widths) {
     cout << '+' << string(total_width, '-') << "+\n";
 }
 
+std::expected<void, string> validate_results(const vector<algorithm_result>& results, const string& label) {
+    if (results.empty())
+        return std::unexpected("No results given for " + label);
+
+    for (size_t = 0; i < results.size(); i++) {
+        consat auto& result = results[i];
+
+        if (result.algorithm_name.empty())
+            return std::unexpected("Missing algorithm name at index" + to_sring(i));
+
+        if (!isfinite(result.execution_time) || result.execution_time <= 0)
+            return std::unexpected("Invalid execution time for " + result.algorithm_name);
+
+        if (!isfinite(result.preprocessing_time) || result.preprocessing_time < 0)
+            return std::unexpected("No matched route given for " + result.algorithm_name);
+
+        for (size_t j = 0; j < result.matched_route.size(); j++) {
+            if (result.matched_route[j] < 0)
+                return std::unexpected("Negative road segment ID at index " + to_string(j) + " for " + result.algorithm_name);
+        }
+
+        if (result.observation_count <= 0)
+            return std::unexpected("Invalid observation count for " + result.algorithm_name);
+    }
+
+    return {};
+}
+
+// uncomment main for a test run but obviously not needed for final
+
 /* 
 int main() {
    vector<int> ground_truth = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10};
@@ -346,5 +350,4 @@ int main() {
 
     return 0;
 }
-
-*/
+*/ 
