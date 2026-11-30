@@ -11,20 +11,9 @@
 #include <unordered_set>
 #include <limits>
 
-using namespace std;
+#include "MapMatchBench.hpp"
 
-typedef struct algorithm_result {
-    string algorithm_name;
-    int trajectory_id;
-    vector<int> matched_route;
-    double execution_time;
-    double preprocessing_time;
-    double precision;
-    double recall;
-    double f1;
-    int observation_count;
-    double throughput;
-} algorithm_result;
+using namespace std;
 
 typedef struct aggregated_result {
     string algorithm_name;
@@ -523,6 +512,7 @@ std::expected<void, string> validate_experiment_conditions(const unordered_map<s
 
 // uncomment main for a test run but obviously not needed for final
 
+#ifndef PYTHON_MODULE
 
 int main() {
     unordered_map<int, vector<int>> ground_truth = {
@@ -643,3 +633,5 @@ int main() {
 
     return 0;
 } 
+
+#endif
