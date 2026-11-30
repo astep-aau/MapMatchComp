@@ -34,6 +34,11 @@ Import the module:
 import mapmatchbench as mmb
 ```
 
+# Python Bindings
+MapMatchBench uses pybind11 to expose the `algorithm_result` struct and `compare()` function to Python.
+
+Python lists and dictionaries are automatically converted into their corresponding C++ containers, allowing Python-based map matching algorithms to use the framework directly.
+
 # Input Requirements
 The `compare()` function takes four collections of algorithm results: two baseline and two noisy.
 
