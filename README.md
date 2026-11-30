@@ -1,52 +1,56 @@
 # MapMatchBench
-MapMatchBench is an open-source C++ comparison framework made for a university project about map matching. It compares two map-matching algorithms across multiple trajectories in terms of accuracy, computational efficiency and noise robustness.
+MapMatchBench is an open-source comparison framework written in C++ for a university project about map matching.
 
-The algorithms are executed externally. The framework only evaluates their results.
+# Software Requirements
+- A compiler supporting C++23.
+- Python and pybind11 (for Python integration).
 
-# How to run
-Compile the framework using:
-```
+# How to Run
+
+## C++
+Compile and run using:
+```bash
 g++ -std=c++23 MapMatchBench.cpp -o MapMatchBench
-```
-
-Run the included test using:
-```
 ./MapMatchBench
 ```
 
-# Software Requirements
-C++23 is required, including standard library support for `std::expected` and `std::format`. GCC 13 or newer is recommended.
+## Python
+Install pybind11:
+```bash
+pip install pybind11
+```
+
+Compile the Python module:
+```bash
+g++ -O3 -Wall -shared -std=c++23 -fPIC \
+    -DPYTHON_MODULE \
+    $(python -m pybind11 --includes) \
+    bindings.cpp MapMatchBench.cpp \
+    -o mapmatchbench$(python -m sysconfig --extension-suffix)
+```
+
+Import the module:
+```python
+import mapmatchbench as mmb
+```
 
 # Input Requirements
-The `compare()` function takes six arguments:
-- Two vectors containing baseline algorithm results.
-- Ground truth (`unordered_map<int, vector<int>>`).
-- Two vectors containing noisy algorithm results.
-- Experiment conditions (`unordered_map<string, double>`).
+The `compare()` function takes four collections of algorithm results: two baseline and two noisy.
 
 Each `algorithm_result` must contain:
-- Algorithm name and integer trajectory ID.
-- Matched route (`vector<int>` containing ordered road segment IDs).
-- Execution and preprocessing time in milliseconds.
-- Number of input GPS observations.
+- Algorithm name and trajectory ID.
+- Matched route containing road segment IDs.
+- Execution and preprocessing time.
+- Number of GPS observations.
 
-All four result vectors must contain the same unique trajectory IDs and reference the same road network.
-
-Experiment conditions must contain `noise` in metres and `interval` in seconds.
+Additionally, `compare()` requires a ground truth route for each trajectory and experiment conditions containing `noise` and `interval`.
 
 # Metrics
-The framework calculates:
-- **Route Accuracy:** Mean precision, recall, F1 score and F1 standard deviation using Longest Common Subsequence (LCS).
-- **Computational Efficiency:** Mean and total execution time, total preprocessing time, throughput and speedup.
-- **Noise Robustness:** Relative F1 degradation, noisy execution time, throughput and speedup.
-
-Accuracy metrics are averaged across all trajectories. Throughput is calculated using the total observation count and execution time.
+- **Route Accuracy:** Precision, recall and F1 score.
+- **Computational Efficiency:** Execution time, preprocessing time, throughput and speedup.
+- **Noise Robustness:** F1 accuracy degradation and execution time under noisy conditions.
 
 # Output
-Results are printed directly to the terminal in four ASCII tables:
-- Experiment Conditions
-- Route Accuracy
-- Computational Efficiency
-- Noise Robustness
+Results are printed directly to the terminal in four ASCII tables.
 
-The function returns `std::expected<void, string>` for handling validation errors.
+Errors are handled through `std::expected` in C++ and `ValueError` exceptions in Python.
