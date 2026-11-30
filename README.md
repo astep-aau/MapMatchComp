@@ -1,54 +1,46 @@
 # MapMatchBench
-MapMatchBench is an open-source comparison "framework" made for a university project about map matching (duh) in C++.
+MapMatchBench is an open-source C++ comparison framework made for a university project about map matching. It compares two map-matching algorithms across multiple trajectories in terms of accuracy, computational efficiency and noise robustness.
+
+The algorithms are executed externally. The framework only evaluates their results.
 
 # How to run
-It is compiled using the following command in terminal:
+Compile the framework using:
 ```
 g++ -std=c++23 MapMatchBench.cpp -o MapMatchBench
 ```
 
-It can then be run by doing
+Run the included test using:
 ```
 ./MapMatchBench
 ```
-In terminal.
 
 # Software Requirements
-C++23 is a hard requirement to run this framework.
-
-This can be checked by running the following in terminal:
-```
-g++ --version
-```
-If the output says something along the lines of
-```
-g++ (GCC) 16.2.1 20260810
-```
-Then you have a compatible compiler and can run the framework. GCC 13 or newer is required.
+C++23 is required, including standard library support for `std::expected` and `std::format`. GCC 13 or newer is recommended.
 
 # Input Requirements
-The main function in this framework, the `compare()` function takes four results from two map matching algorithms.
+The `compare()` function takes six arguments:
+- Two vectors containing baseline algorithm results.
+- Ground truth (`unordered_map<int, vector<int>>`).
+- Two vectors containing noisy algorithm results.
+- Experiment conditions (`unordered_map<string, double>`).
 
-Two with no noise and two with noise added.
+Each `algorithm_result` must contain:
+- Algorithm name and integer trajectory ID.
+- Matched route (`vector<int>` containing ordered road segment IDs).
+- Execution and preprocessing time in milliseconds.
+- Number of input GPS observations.
 
-These should come in the form of a struct, or an object if you are calling it from a Python script.
+All four result vectors must contain the same unique trajectory IDs and reference the same road network.
 
-These structs/objects should provide the necessary information that the framework needs in order to do its calculations.
-
-The required information is:
-- Algorithm name and trajectory ID.
-- Matched route (`vector<int>` containing road segment IDs).
-- Execution time and preprocessing time.
-- Number of GPS observations.
-
-Additionally, `compare()` requires a ground truth route (`vector<int>`) and experiment conditions containing `noise` and `interval`.
+Experiment conditions must contain `noise` in metres and `interval` in seconds.
 
 # Metrics
-The framework calculates the following metrics:
+The framework calculates:
+- **Route Accuracy:** Mean precision, recall, F1 score and F1 standard deviation using Longest Common Subsequence (LCS).
+- **Computational Efficiency:** Mean and total execution time, total preprocessing time, throughput and speedup.
+- **Noise Robustness:** Relative F1 degradation, noisy execution time, throughput and speedup.
 
-- **Route Accuracy:** Precision, recall and F1 score.
-- **Computational Efficiency:** Execution time, preprocessing time, throughput and speedup.
-- **Noise Robustness:** F1 accuracy degradation and execution time under noisy conditions.
+Accuracy metrics are averaged across all trajectories. Throughput is calculated using the total observation count and execution time.
 
 # Output
 Results are printed directly to the terminal in four ASCII tables:
@@ -57,4 +49,4 @@ Results are printed directly to the terminal in four ASCII tables:
 - Computational Efficiency
 - Noise Robustness
 
-The function returns `std::expected<void, string>`, allowing errors to be handled without exceptions.
+The function returns `std::expected<void, string>` for handling validation errors.
