@@ -36,7 +36,7 @@ void print_title(const string& title, const vector<int>& widths);
 std::expected<void, string> validate_results(const vector<algorithm_result>& results, const unordered_map<int, vector<int>>& ground_truth, const string& label);
 void calculate_results(vector<algorithm_result>& results, const unordered_map<int, vector<int>>& ground_truth);
 size_t longest_common_sequence(const vector<int>& predicted_route, const vector<int>& ground_truth);
-aggregated_result aggregate_results(const vector<algorithm_result> results);
+aggregated_result aggregate_results(const vector<algorithm_result>& results);
 double calculate_accuracy_degradation(const aggregated_result& baseline, const aggregated_result& noisy);
 std::expected<void, string> validate_trajectory_correspondance(const vector<algorithm_result>& reference, 
                                                                const vector<algorithm_result>& results);
